@@ -8,9 +8,9 @@
 
 [English](README.md)
 
-<img src="docs/menubar.png" alt="Tiêu đề Tickbar trên menu bar macOS" width="266">
+<img src="docs/vi/menubar.png" alt="Tiêu đề Tickbar trên menu bar macOS" width="266">
 <br>
-<img src="docs/dropdown.png" alt="Menu thả xuống của Tickbar với vàng, bạc và Bitcoin" width="390">
+<img src="docs/vi/dropdown.png" alt="Menu thả xuống của Tickbar với vàng, bạc và Bitcoin" width="390">
 
 </div>
 
@@ -33,7 +33,7 @@ Tickbar đặt những mã bạn quan tâm lên menu bar và cập nhật liên 
 - **Gọn gàng.** Thanh hiển thị số mã vừa trong khoảng 260 pt và gộp phần còn lại thành `+N`, nên không đẩy các icon khác của bạn ra khỏi menu bar.
 
 <div align="center">
-<img src="docs/pick-symbols.png" alt="Chọn mã từ Swissquote, Binance và Yahoo Finance" width="560">
+<img src="docs/vi/pick-symbols.png" alt="Chọn mã từ Swissquote, Binance và Yahoo Finance" width="560">
 </div>
 
 ### Con số đáng tin
@@ -46,7 +46,7 @@ Một con số không kèm ngữ cảnh rất dễ đọc nhầm, nên mỗi hà
 - **Giá có cũ không.** Dấu `!` hiện cạnh giá và hàng ghi `Giá cũ · 48 giây` khi dữ liệu ngừng về.
 
 <div align="center">
-<img src="docs/row-detail.png" alt="Một hàng được mở ra để xem bid/ask, thay đổi, mốc so sánh và nguồn" width="640">
+<img src="docs/vi/row-detail.png" alt="Một hàng được mở ra để xem bid/ask, thay đổi, mốc so sánh và nguồn" width="640">
 </div>
 
 ## Cài nhanh
@@ -91,6 +91,7 @@ Mở **Sửa cấu hình** trong menu (hoặc sửa `~/Library/Application Suppo
 
 ```json
 {
+  "language": "vi",
   "selected": ["swissquote:XAU/USD"],
   "positions": [
     { "symbol": "swissquote:XAU/USD", "side": "buy", "lots": 0.01, "entry": 3650.0, "contract": 100 }
@@ -118,10 +119,23 @@ Một nguồn dữ liệu là một file chạy được, trả lời hai lệnh
 
 Đã có nhiều app giá trên menu bar miễn phí, một số đầy đủ hơn (ví dụ StockDock và PriceBar có cảnh báo giá). Điểm riêng của Tickbar là **vàng, bạc, forex spot có bid/ask cạnh giá crypto stream, trên cùng một thanh, và tự gắn được nguồn dữ liệu riêng**. Hiện chưa có cảnh báo giá và biểu đồ. Xem [nghiên cứu đối thủ](docs/COMPETITORS.md) để biết so sánh đầy đủ và lộ trình đề xuất.
 
+## Ngôn ngữ
+
+Giao diện mặc định là tiếng Anh. Mở menu và chọn **Ngôn ngữ** (Language) để đổi giữa English, Tiếng Việt, 简体中文, 日本語 và 한국어. Lựa chọn được ghi nhớ; tên công cụ, nhãn, hộp thoại và mô tả cho VoiceOver đều đổi theo.
+
+<div align="center">
+<img src="docs/lang/zh.png" alt="Tickbar tiếng Trung" width="240">
+<img src="docs/lang/ja.png" alt="Tickbar tiếng Nhật" width="240">
+<img src="docs/lang/ko.png" alt="Tickbar tiếng Hàn" width="240">
+</div>
+
+Muốn thêm ngôn ngữ, thêm một cột vào các bảng trong [`Sources/Tickbar/L10n.swift`](Sources/Tickbar/L10n.swift) rồi chạy `Tools/run_checks.sh`; script sẽ báo lỗi nếu thiếu chuỗi hoặc sai chỗ điền `%@`.
+
 ## Yêu cầu và tình trạng
 
 - macOS 13 trở lên. Build và thử trên macOS 26, chip Apple silicon; chưa thử trên Mac Intel và macOS 13–15.
 - Mục "Mở cùng máy" dùng `SMAppService` nhưng chưa được thử trên bản cài mới hoàn toàn.
+- Bản dịch do dự án tự viết, chưa được người bản ngữ rà soát. Rất hoan nghênh góp ý chỉnh sửa.
 
 ## Câu hỏi thường gặp
 

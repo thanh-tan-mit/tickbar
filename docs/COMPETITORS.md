@@ -32,7 +32,7 @@ Ranked by how much they set Tickbar apart, with the honest caveat for each.
 1. **Spot gold and silver with bid/ask, next to streamed crypto, in one bar.** Swissquote provides XAU/USD, XAG/USD, platinum and major forex pairs; Binance provides streamed prices. PriceBar's README says its gold and silver are exchange perpetuals only, GoldSense polls every 60 seconds, and the Yahoo-based apps are stock-focused. *Caveat:* spot gold in Tickbar is polled every second, not streamed.
 2. **Bring your own data source.** Any executable that answers `meta` and `fetch` can be imported, with no rebuild. None of the READMEs above mention a comparable extension point. *Caveat:* it is a power-user feature and it means running code, so it is clearly warned about in the app.
 3. **Built for lot-based traders.** Positions use `lots × contract size`, the way a gold or forex CFD account reports them, while the stock-oriented rivals model share holdings. *Caveat:* P/L is an estimate from public prices and will not match a broker to the cent.
-4. **Vietnamese interface.** I found no other menu bar ticker with one. *Caveat:* the app is Vietnamese only today.
+4. **Five interface languages, including Vietnamese, Japanese and Korean.** PriceBar offers English and Chinese; I found no other menu bar ticker with Vietnamese, Japanese or Korean. *Caveat:* the translations are not reviewed by native speakers.
 5. **No account, no API key, no telemetry, free and MIT.** Useful, but StockDock, TickerBar and PriceBar all say the same, so this is table stakes rather than a differentiator.
 
 ## Where Tickbar is behind
@@ -41,13 +41,13 @@ Ranked by how much they set Tickbar apart, with the honest caveat for each.
 - **No charts or sparklines.** TickerBar, PriceBar and GoldSense show history; Tickbar shows only a number and a change.
 - **No signed, notarized or auto-updating release.** TickerBar is notarized with Homebrew and auto-update; StockDock ships through Homebrew. Tickbar is built from source. A notarized build needs a paid Apple Developer account.
 - **Narrow testing.** Built and tested only on macOS 26 with Apple silicon. StockDock ships a universal binary for macOS 14+.
-- **Single-language UI** and no multi-currency portfolio.
+- **No multi-currency portfolio.**
 
 ## What to build next, by competitive impact
 
 1. **Price alerts** (native notification, one-shot then re-arm). Closes the biggest gap and uses the existing WebSocket ticks.
 2. **A tiny sparkline per row.** The history Tickbar already stores is enough for a rough day line, and it helps the gold-watcher use case.
-3. **English UI** with a language switch, so the project reaches the audience the competitors serve.
+3. **Native-speaker review of the translations**, now that the interface supports English, Vietnamese, Chinese, Japanese and Korean.
 4. **Domestic Vietnamese gold prices** (for example SJC or DOJI), if a reachable, permitted source exists. This is a real gap for the Vietnamese audience, but I could not reach FireAnt or Investing.com from the test machine, so it is unverified.
 5. **Universal binary and a Homebrew tap that builds from source**, to remove the install friction without a paid developer account.
 

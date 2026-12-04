@@ -10,7 +10,7 @@
 ![Swift](https://img.shields.io/badge/swift-5.9%2B-orange)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-[Quick start](#quick-start) · [Data sources](#where-the-prices-come-from) · [Add your own source](#add-your-own-data-source) · [Tiếng Việt](README.vi.md)
+[Quick start](#quick-start) · [Data sources](#where-the-prices-come-from) · [Add your own source](#add-your-own-data-source) · [Languages](#languages) · [Tiếng Việt](README.vi.md)
 
 <img src="docs/menubar.png" alt="Tickbar title in the macOS menu bar" width="266">
 <br>
@@ -44,10 +44,10 @@ Tickbar puts the prices you care about in the menu bar and keeps them live.
 
 A price with no context is easy to misread, so every row says what it is:
 
-- **What the percentage is measured against.** Open a row and it names the reference: `Đóng cửa trước` (previous close), `Mốc 24 giờ` (24-hour reference) or `Mốc ghi nhận lúc 13:28` (the first price Tickbar recorded, used when a source gives no reference). A change is hidden until a reference exists.
-- **What kind of instrument it is.** Rows are labelled `Giao ngay` (spot) or `Vĩnh cửu` (perpetual contract), so `XAU` and `XAU-F` never get confused.
-- **Whether the price is mid or last.** `Giá giữa bid/ask` is the midpoint of the quote, `Giá khớp gần nhất` is the last trade.
-- **Whether the price is stale.** A `!` appears next to the price and the row says `Giá cũ · 48 giây` when updates stop.
+- **What the percentage is measured against.** Open a row and it names the reference: `Previous close`, `24-hour reference` or `Recorded at 13:28` (the first price Tickbar recorded, used when a source gives no reference). A change is hidden until a reference exists.
+- **What kind of instrument it is.** Rows are labelled `Spot`, `Perpetual`, `Futures`, `Index` or `Stock`, so `XAU` and `XAU-F` never get confused.
+- **Whether the price is mid or last.** `Mid of bid/ask` is the midpoint of the quote, `Last trade price` is the last trade.
+- **Whether the price is stale.** A `!` appears next to the price and the row says `Stale · 48 s` when updates stop.
 
 <div align="center">
 <img src="docs/row-detail.png" alt="A row opened to show bid/ask, change, reference and source" width="640">
@@ -91,10 +91,11 @@ Things worth knowing before you rely on the numbers:
 
 ## Track a position
 
-Open **Sửa cấu hình** in the menu (or edit `~/Library/Application Support/Tickbar/config.json`) and add positions:
+Open **Edit settings** in the menu (or edit `~/Library/Application Support/Tickbar/config.json`) and add positions:
 
 ```json
 {
+  "language": "en",
   "selected": ["swissquote:XAU/USD"],
   "positions": [
     { "symbol": "swissquote:XAU/USD", "side": "buy", "lots": 0.01, "entry": 3650.0, "contract": 100 }
@@ -106,7 +107,7 @@ Profit is `(price − entry) × lots × contract` for a buy (reversed for a sell
 
 ## Add your own data source
 
-A data source is any executable that answers two commands. Use **Nhập nguồn dữ liệu…** in the menu to import one, or drop it into `~/Library/Application Support/Tickbar/providers/`. A starter template is created there on first launch.
+A data source is any executable that answers two commands. Use **Import data source…** in the menu to import one, or drop it into `~/Library/Application Support/Tickbar/providers/`. A starter template is created there on first launch.
 
 ```bash
 ./mysource meta            # prints {"name": "mysource", "title": "My source", "interval": 1,
@@ -122,11 +123,23 @@ A data source is any executable that answers two commands. Use **Nhập nguồn 
 
 Similar free menu bar tickers exist, and some are more complete (StockDock and PriceBar have price alerts, for example). Tickbar's angle is **spot gold, silver and forex with bid/ask next to streamed crypto, in one bar, with data sources you can plug in yourself**. It does not have alerts or charts yet. See the [competitor research](docs/COMPETITORS.md) for the full comparison and the roadmap it suggests.
 
+## Languages
+
+The interface is in English by default. Open the menu and choose **Language** to switch between English, Tiếng Việt, 简体中文, 日本語 and 한국어. The choice is remembered, and built-in instrument names, labels, dialogs and VoiceOver descriptions all follow it.
+
+<div align="center">
+<img src="docs/lang/zh.png" alt="Tickbar in Chinese" width="240">
+<img src="docs/lang/ja.png" alt="Tickbar in Japanese" width="240">
+<img src="docs/lang/ko.png" alt="Tickbar in Korean" width="240">
+</div>
+
+To add a language, add a column to the tables in [`Sources/Tickbar/L10n.swift`](Sources/Tickbar/L10n.swift) and run `Tools/run_checks.sh`, which fails if a string is missing or a placeholder does not match.
+
 ## Requirements and status
 
 - macOS 13 or later. Built and tested on macOS 26 with Apple silicon; Intel Macs and macOS 13–15 are untested.
-- The interface is currently in Vietnamese. Translations are welcome.
-- "Mở cùng máy" (launch at login) is wired to `SMAppService` but has not been tested on a clean install.
+- "Launch at login" is wired to `SMAppService` but has not been tested on a clean install.
+- Translations were written for this project and have not been reviewed by native speakers. Corrections are welcome.
 
 ## FAQ
 
