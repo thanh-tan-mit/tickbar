@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x1="100" y1="100" x2="850" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#243C58"/>
+      <stop offset="0.58" stop-color="#14253A"/>
+      <stop offset="1" stop-color="#0A1322"/>
+    </linearGradient>
+    <linearGradient id="tick" x1="302" y1="557" x2="722" y2="324" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#45D5A4"/>
+      <stop offset="1" stop-color="#A0F3D5"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)"/>
+  <path d="M290 560 L408 432 L512 508 L640 372 L736 318" fill="none" stroke="url(#tick)" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="268" y="647" width="488" height="76" rx="38" fill="#DAE6F3"/>
+</svg>
