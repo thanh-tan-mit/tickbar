@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/icon.png" alt="Tickbar app icon" width="96">
+
 # Tickbar
 
 **Live gold, silver, crypto and stock prices in your Mac menu bar. Streamed, not refreshed.**
@@ -10,7 +12,9 @@
 
 [Quick start](#quick-start) · [Data sources](#where-the-prices-come-from) · [Add your own source](#add-your-own-data-source) · [Tiếng Việt](README.vi.md)
 
-<img src="docs/dropdown.png" alt="Tickbar showing gold, silver and Bitcoin in the macOS menu bar" width="420">
+<img src="docs/menubar.png" alt="Tickbar title in the macOS menu bar" width="266">
+<br>
+<img src="docs/dropdown.png" alt="Tickbar dropdown with gold, silver and Bitcoin" width="390">
 
 </div>
 
@@ -30,8 +34,23 @@ Tickbar puts the prices you care about in the menu bar and keeps them live.
 - **Not tied to one vendor.** Prices come from independent providers, and you can plug in your own with a small script.
 - **Native and light.** A plain Swift menu bar app: no Electron, no dock icon.
 
+- **Stays compact.** The bar shows as many symbols as fit in about 260 pt and folds the rest into `+N`, so it never pushes your other menu bar icons out.
+
 <div align="center">
-<img src="docs/pick-symbols.png" alt="Choosing symbols from Swissquote, Binance and Yahoo Finance" width="640">
+<img src="docs/pick-symbols.png" alt="Choosing symbols from Swissquote, Binance and Yahoo Finance" width="560">
+</div>
+
+### Numbers you can trust
+
+A price with no context is easy to misread, so every row says what it is:
+
+- **What the percentage is measured against.** Open a row and it names the reference: `Đóng cửa trước` (previous close), `Mốc 24 giờ` (24-hour reference) or `Mốc ghi nhận lúc 13:28` (the first price Tickbar recorded, used when a source gives no reference). A change is hidden until a reference exists.
+- **What kind of instrument it is.** Rows are labelled `Giao ngay` (spot) or `Vĩnh cửu` (perpetual contract), so `XAU` and `XAU-F` never get confused.
+- **Whether the price is mid or last.** `Giá giữa bid/ask` is the midpoint of the quote, `Giá khớp gần nhất` is the last trade.
+- **Whether the price is stale.** A `!` appears next to the price and the row says `Giá cũ · 48 giây` when updates stop.
+
+<div align="center">
+<img src="docs/row-detail.png" alt="A row opened to show bid/ask, change, reference and source" width="640">
 </div>
 
 ## Quick start
@@ -114,8 +133,8 @@ Similar free menu bar tickers exist, and some are more complete (StockDock and P
 **Why is it not on the App Store?**
 The App Store requires the app sandbox, which blocks the custom data source feature, and a paid developer account. Building from source is free and keeps the feature.
 
-**Why do I see `?` after a price?**
-The last update for that symbol is more than 15 seconds old, so the number may be stale.
+**Why do I see `!` after a price?**
+No update has arrived for longer than 15 seconds (or three polling intervals, whichever is longer), so the number may be stale. The row shows how old it is.
 
 **Where are my settings?**
 `~/Library/Application Support/Tickbar/config.json`. A short price history used for the change indicator is stored next to it.

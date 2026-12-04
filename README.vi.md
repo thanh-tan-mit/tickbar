@@ -1,12 +1,16 @@
 <div align="center">
 
+<img src="docs/icon.png" alt="Icon Tickbar" width="96">
+
 # Tickbar
 
 **Giá vàng, bạc, crypto và cổ phiếu chạy trực tiếp trên menu bar của Mac. Cập nhật liên tục, không cần bấm làm mới.**
 
 [English](README.md)
 
-<img src="docs/dropdown.png" alt="Tickbar hiện giá vàng, bạc và Bitcoin trên menu bar macOS" width="420">
+<img src="docs/menubar.png" alt="Tiêu đề Tickbar trên menu bar macOS" width="266">
+<br>
+<img src="docs/dropdown.png" alt="Menu thả xuống của Tickbar với vàng, bạc và Bitcoin" width="390">
 
 </div>
 
@@ -26,8 +30,23 @@ Tickbar đặt những mã bạn quan tâm lên menu bar và cập nhật liên 
 - **Không phụ thuộc một nguồn.** Giá lấy từ nhiều nguồn độc lập, và bạn có thể gắn nguồn riêng bằng một script nhỏ.
 - **Native, nhẹ.** App Swift thuần, không Electron, không icon dưới Dock.
 
+- **Gọn gàng.** Thanh hiển thị số mã vừa trong khoảng 260 pt và gộp phần còn lại thành `+N`, nên không đẩy các icon khác của bạn ra khỏi menu bar.
+
 <div align="center">
-<img src="docs/pick-symbols.png" alt="Chọn mã từ Swissquote, Binance và Yahoo Finance" width="640">
+<img src="docs/pick-symbols.png" alt="Chọn mã từ Swissquote, Binance và Yahoo Finance" width="560">
+</div>
+
+### Con số đáng tin
+
+Một con số không kèm ngữ cảnh rất dễ đọc nhầm, nên mỗi hàng đều nói rõ nó là gì:
+
+- **Phần trăm so với mốc nào.** Mở một hàng sẽ thấy mốc so sánh: `Đóng cửa trước`, `Mốc 24 giờ`, hoặc `Mốc ghi nhận lúc 13:28` (giá đầu tiên Tickbar ghi lại, dùng khi nguồn không cung cấp mốc). Chưa có mốc thì ẩn mức thay đổi.
+- **Loại công cụ.** Mỗi hàng ghi `Giao ngay` hoặc `Vĩnh cửu`, để `XAU` và `XAU-F` không bị nhầm.
+- **Giá giữa hay giá khớp.** `Giá giữa bid/ask` là điểm giữa của báo giá, `Giá khớp gần nhất` là giá của lệnh khớp cuối.
+- **Giá có cũ không.** Dấu `!` hiện cạnh giá và hàng ghi `Giá cũ · 48 giây` khi dữ liệu ngừng về.
+
+<div align="center">
+<img src="docs/row-detail.png" alt="Một hàng được mở ra để xem bid/ask, thay đổi, mốc so sánh và nguồn" width="640">
 </div>
 
 ## Cài nhanh
@@ -109,8 +128,8 @@ Một nguồn dữ liệu là một file chạy được, trả lời hai lệnh
 **Sao không có trên App Store?**
 App Store bắt buộc sandbox, thứ chặn tính năng nguồn dữ liệu tự thêm, và cần tài khoản nhà phát triển trả phí. Tự build thì miễn phí và giữ được tính năng đó.
 
-**Sao có dấu `?` sau giá?**
-Lần cập nhật cuối của mã đó đã hơn 15 giây, nên con số có thể đã cũ.
+**Sao có dấu `!` sau giá?**
+Đã quá 15 giây (hoặc ba chu kỳ lấy giá, tuỳ cái nào dài hơn) chưa có dữ liệu mới, nên con số có thể đã cũ. Hàng sẽ cho biết giá cũ bao lâu.
 
 **Cài đặt của mình ở đâu?**
 `~/Library/Application Support/Tickbar/config.json`. Lịch sử giá ngắn dùng cho chỉ báo tăng giảm nằm cạnh đó.
