@@ -37,12 +37,12 @@ final class SwissquoteProvider: Provider {
     let title = "Swissquote (kim loại, forex)"
     let interval: TimeInterval = 1
     let presets = [
-        Preset(code: "XAU/USD", name: "Vàng", short: "XAU"),
-        Preset(code: "XAG/USD", name: "Bạc", short: "XAG"),
-        Preset(code: "XPT/USD", name: "Bạch kim", short: "XPT"),
-        Preset(code: "EUR/USD", name: "Euro/USD", short: "EUR"),
-        Preset(code: "GBP/USD", name: "Bảng Anh/USD", short: "GBP"),
-        Preset(code: "USD/JPY", name: "USD/Yên", short: "JPY"),
+        Preset(code: "XAU/USD", name: "Vàng", short: "XAU", kind: "Giao ngay"),
+        Preset(code: "XAG/USD", name: "Bạc", short: "XAG", kind: "Giao ngay"),
+        Preset(code: "XPT/USD", name: "Bạch kim", short: "XPT", kind: "Giao ngay"),
+        Preset(code: "EUR/USD", name: "Euro/USD", short: "EUR", kind: "Giao ngay"),
+        Preset(code: "GBP/USD", name: "Bảng Anh/USD", short: "GBP", kind: "Giao ngay"),
+        Preset(code: "USD/JPY", name: "USD/Yên", short: "JPY", kind: "Giao ngay"),
     ]
 
     func fetch(codes: [String]) async -> [String: Quote] {
@@ -105,9 +105,9 @@ final class BinanceStreamProvider: StreamingProvider, @unchecked Sendable {
             webSocketBase: "wss://stream.binance.com:9443",
             restBases: ["https://api.binance.com/api/v3", "https://data-api.binance.vision/api/v3"],
             presets: [
-                Preset(code: "BTCUSDT", name: "Bitcoin", short: "BTC"),
-                Preset(code: "ETHUSDT", name: "Ethereum", short: "ETH"),
-                Preset(code: "SOLUSDT", name: "Solana", short: "SOL"),
+                Preset(code: "BTCUSDT", name: "Bitcoin", short: "BTC", kind: "Giao ngay"),
+                Preset(code: "ETHUSDT", name: "Ethereum", short: "ETH", kind: "Giao ngay"),
+                Preset(code: "SOLUSDT", name: "Solana", short: "SOL", kind: "Giao ngay"),
             ])
     }
 
@@ -117,10 +117,10 @@ final class BinanceStreamProvider: StreamingProvider, @unchecked Sendable {
             webSocketBase: "wss://fstream.binance.com",
             restBases: ["https://fapi.binance.com/fapi/v1"],
             presets: [
-                Preset(code: "XAUUSDT", name: "Vàng (hợp đồng vĩnh cửu)", short: "XAU-F"),
-                Preset(code: "XAGUSDT", name: "Bạc (hợp đồng vĩnh cửu)", short: "XAG-F"),
-                Preset(code: "BTCUSDT", name: "Bitcoin (futures)", short: "BTC-F"),
-                Preset(code: "ETHUSDT", name: "Ethereum (futures)", short: "ETH-F"),
+                Preset(code: "XAUUSDT", name: "Vàng (hợp đồng vĩnh cửu)", short: "XAU-F", kind: "Vĩnh cửu"),
+                Preset(code: "XAGUSDT", name: "Bạc (hợp đồng vĩnh cửu)", short: "XAG-F", kind: "Vĩnh cửu"),
+                Preset(code: "BTCUSDT", name: "Bitcoin (futures)", short: "BTC-F", kind: "Vĩnh cửu"),
+                Preset(code: "ETHUSDT", name: "Ethereum (futures)", short: "ETH-F", kind: "Vĩnh cửu"),
             ])
     }
 
@@ -207,11 +207,11 @@ final class YahooProvider: Provider {
     let title = "Yahoo Finance (cổ phiếu, hàng hoá)"
     let interval: TimeInterval = 5
     let presets = [
-        Preset(code: "GC=F", name: "Vàng COMEX", short: "GC"),
-        Preset(code: "CL=F", name: "Dầu WTI", short: "WTI"),
-        Preset(code: "^GSPC", name: "S&P 500", short: "SPX"),
-        Preset(code: "AAPL", name: "Apple", short: "AAPL"),
-        Preset(code: "NVDA", name: "Nvidia", short: "NVDA"),
+        Preset(code: "GC=F", name: "Vàng COMEX", short: "GC", kind: "Hợp đồng tương lai"),
+        Preset(code: "CL=F", name: "Dầu WTI", short: "WTI", kind: "Hợp đồng tương lai"),
+        Preset(code: "^GSPC", name: "S&P 500", short: "SPX", kind: "Chỉ số"),
+        Preset(code: "AAPL", name: "Apple", short: "AAPL", kind: "Cổ phiếu"),
+        Preset(code: "NVDA", name: "Nvidia", short: "NVDA", kind: "Cổ phiếu"),
     ]
 
     func fetch(codes: [String]) async -> [String: Quote] {
@@ -285,7 +285,7 @@ final class ExternalProvider: Provider {
         self.presets = rawPresets.compactMap { item in
             guard let code = item["code"] as? String else { return nil }
             let displayName = (item["name"] as? String) ?? code
-            return Preset(code: code, name: displayName, short: (item["short"] as? String) ?? code)
+            return Preset(code: code, name: displayName, short: (item["short"] as? String) ?? code, kind: item["kind"] as? String)
         }
     }
 

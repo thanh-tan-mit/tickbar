@@ -4,6 +4,7 @@ struct Preset: Codable, Hashable {
     let code: String
     let name: String
     let short: String
+    var kind: String? = nil
 }
 
 struct Quote {
@@ -55,18 +56,27 @@ enum Fmt {
         return formatter
     }()
 
-    static func price(_ value: Double) -> String {
-        let digits = abs(value) >= 10 ? 2 : 4
+    static func price(_ value: Double, digits: Int? = nil) -> String {
+        let digits = digits ?? (abs(value) >= 10 ? 2 : 4)
         grouped.minimumFractionDigits = digits
         grouped.maximumFractionDigits = digits
         return grouped.string(from: NSNumber(value: value)) ?? String(value)
     }
 
-    static func signed(_ value: Double) -> String {
-        (value >= 0 ? "+" : "-") + price(abs(value))
+    // Decimals follow the magnitude of the quoted price (scale), so gold moves read +9.26 and EUR/USD moves +0.0012.
+    static func signed(_ value: Double, scale: Double? = nil) -> String {
+        (value >= 0 ? "+" : "-") + price(abs(value), digits: abs(scale ?? value) >= 10 ? 2 : 4)
+    }
+
+    static func money(_ value: Double) -> String {
+        (value >= 0 ? "+" : "-") + price(abs(value), digits: 2)
     }
 
     static func percent(_ value: Double) -> String {
         String(format: "%.2f%%", abs(value))
+    }
+
+    static func signedPercent(_ value: Double) -> String {
+        String(format: "%+.2f%%", value)
     }
 }

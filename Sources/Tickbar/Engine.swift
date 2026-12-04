@@ -196,11 +196,47 @@ final class Engine {
         if let data = try? JSONEncoder().encode(history) { try? data.write(to: historyURL, options: .atomic) }
     }
 
-    func change(for id: String) -> (diff: Double, percent: Double)? {
+    struct Change {
+        let diff: Double
+        let percent: Double
+        let reference: String
+    }
+
+    func change(for id: String) -> Change? {
         guard let quote = quotes[id] else { return nil }
-        let base = quote.prev ?? history[id]?.first?[1]
+        var base: Double?
+        var reference = ""
+        if let previous = quote.prev, previous > 0 {
+            base = previous
+            switch SymbolID.split(id).provider {
+            case "yahoo": reference = "Đóng cửa trước"
+            case "binance", "binancefut": reference = "Mốc 24 giờ"
+            default: reference = "Mốc do nguồn cung cấp"
+            }
+        } else if let first = history[id]?.first, Date().timeIntervalSince1970 - first[0] >= 60 {
+            base = first[1]
+            let start = Date(timeIntervalSince1970: first[0])
+            let formatter = DateFormatter()
+            formatter.dateFormat = Calendar.current.isDateInToday(start) ? "HH:mm" : "HH:mm dd/MM"
+            reference = "Mốc ghi nhận lúc \(formatter.string(from: start))"
+        }
         guard let base, base > 0 else { return nil }
-        return (quote.price - base, (quote.price - base) / base * 100)
+        return Change(diff: quote.price - base, percent: (quote.price - base) / base * 100, reference: reference)
+    }
+
+    func kind(for id: String) -> String? {
+        let parts = SymbolID.split(id)
+        return provider(named: parts.provider)?.presets.first(where: { $0.code == parts.code })?.kind
+    }
+
+    func age(of id: String) -> TimeInterval? {
+        quotes[id].map { Date().timeIntervalSince($0.timestamp) }
+    }
+
+    func isStale(_ id: String) -> Bool {
+        guard let age = age(of: id) else { return false }
+        let interval = provider(named: SymbolID.split(id).provider)?.interval ?? 1
+        return age > max(15, 3 * interval)
     }
 
     func label(for id: String) -> (short: String, name: String) {

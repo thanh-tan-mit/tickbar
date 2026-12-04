@@ -1,6 +1,26 @@
 import AppKit
 import ServiceManagement
 
+private extension NSColor {
+    convenience init(hex: UInt32) {
+        self.init(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+
+    static func dynamic(light: UInt32, dark: UInt32) -> NSColor {
+        NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(hex: dark) : NSColor(hex: light)
+        }
+    }
+}
+
+private enum Palette {
+    static let up = NSColor.dynamic(light: 0x075834, dark: 0x83E7AB)
+    static let down = NSColor.dynamic(light: 0x8D1927, dark: 0xFFADB5)
+    static let neutral = NSColor.dynamic(light: 0x394755, dark: 0xBDC7D4)
+    static let stale = NSColor.dynamic(light: 0x754307, dark: 0xFFD28A)
+}
+
 @MainActor
 final class StatusController: NSObject, NSMenuDelegate {
     private let engine: Engine
@@ -8,13 +28,19 @@ final class StatusController: NSObject, NSMenuDelegate {
     private let menu = NSMenu()
     private var lastTitle = ""
     private var staleTimer: Timer?
-    private static let staleAfter: TimeInterval = 15
+    private var rowTitles: [(item: NSMenuItem, normal: NSAttributedString, highlighted: NSAttributedString)] = []
+
+    private static let titleWidthBudget: CGFloat = 260
+    private static let priceTabStop: CGFloat = 226
+    private static let changeTabStop: CGFloat = 296
 
     init(engine: Engine) {
         self.engine = engine
         super.init()
         menu.delegate = self
         statusItem.menu = menu
+        statusItem.button?.image = Self.makeMarkImage()
+        statusItem.button?.imagePosition = .imageLeft
         engine.onChange = { [weak self] in self?.refreshTitle() }
         refreshTitle()
         staleTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
@@ -22,72 +48,121 @@ final class StatusController: NSObject, NSMenuDelegate {
         }
     }
 
-    // MARK: Tiêu đề trên menu bar
+    // MARK: Menu bar
+
+    // Monochrome mark (template image): the system tints it for light, dark and selected states.
+    private static func makeMarkImage() -> NSImage {
+        let image = NSImage(size: NSSize(width: 14, height: 14), flipped: true) { rect in
+            let scale = rect.width / 16
+            let line = NSBezierPath()
+            line.move(to: NSPoint(x: 3.7 * scale, y: 9 * scale))
+            line.line(to: NSPoint(x: 6 * scale, y: 6.7 * scale))
+            line.line(to: NSPoint(x: 8 * scale, y: 8.2 * scale))
+            line.line(to: NSPoint(x: 12.3 * scale, y: 4.6 * scale))
+            line.lineWidth = 1.7 * scale
+            line.lineCapStyle = .round
+            line.lineJoinStyle = .round
+            NSColor.black.setStroke()
+            line.stroke()
+            let bar = NSBezierPath(roundedRect: NSRect(x: 4 * scale, y: 10.4 * scale, width: 8 * scale, height: 1.7 * scale),
+                                   xRadius: 0.85 * scale, yRadius: 0.85 * scale)
+            NSColor.black.setFill()
+            bar.fill()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
 
     private func refreshTitle() {
         let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
-        let title = NSMutableAttributedString()
-        func append(_ text: String, color: NSColor? = nil) {
+        func text(_ string: String, color: NSColor? = nil) -> NSAttributedString {
             var attributes: [NSAttributedString.Key: Any] = [.font: font]
             if let color { attributes[.foregroundColor] = color }
-            title.append(NSAttributedString(string: text, attributes: attributes))
+            return NSAttributedString(string: string, attributes: attributes)
         }
 
         let selected = engine.config.selected
+        let title = NSMutableAttributedString()
+        var spoken: [String] = []
+
         if selected.isEmpty {
-            append("📈 Chọn mã")
+            title.append(text("Chọn mã"))
+            spoken = ["Chưa chọn mã theo dõi"]
         } else {
-            append(selected[0].contains("XAU") ? "🥇 " : "📈 ")
-            for (index, id) in selected.enumerated() {
-                if index > 0 { append(" · ") }
+            let budget = Self.titleWidthBudget - 18
+            var visible = 0
+            for id in selected {
+                let part = NSMutableAttributedString()
                 let short = engine.label(for: id).short
-                guard let quote = engine.quotes[id] else { append("\(short) …"); continue }
-                append("\(short) \(Fmt.price(quote.price))")
-                if let change = engine.change(for: id) {
-                    append(change.diff >= 0 ? "▲" : "▼", color: change.diff >= 0 ? .systemGreen : .systemRed)
+                if let quote = engine.quotes[id] {
+                    part.append(text("\(short) \(Fmt.price(quote.price))"))
+                    if let change = engine.change(for: id), abs(change.percent) >= 0.005 {
+                        part.append(text(change.diff >= 0 ? "▲" : "▼", color: change.diff >= 0 ? .systemGreen : .systemRed))
+                    }
+                    if engine.isStale(id) { part.append(text("!", color: .systemOrange)) }
+                } else {
+                    part.append(text("\(short) …"))
                 }
-                if Date().timeIntervalSince(quote.timestamp) > Self.staleAfter { append("?") }
+                let candidate = NSMutableAttributedString(attributedString: title)
+                if visible > 0 { candidate.append(text(" · ")) }
+                candidate.append(part)
+                let reserve: CGFloat = visible + 1 < selected.count ? 30 : 0
+                if visible > 0 && candidate.size().width + reserve > budget { break }
+                title.setAttributedString(candidate)
+                visible += 1
             }
+            if visible < selected.count { title.append(text(" +\(selected.count - visible)")) }
+
             let profits = engine.config.positions.compactMap { engine.profit(of: $0) }
             if !profits.isEmpty {
                 let total = profits.reduce(0, +)
-                append(" · P/L \(Fmt.signed(total))", color: total >= 0 ? .systemGreen : .systemRed)
+                title.append(text(" · P/L \(Fmt.money(total))", color: total >= 0 ? .systemGreen : .systemRed))
             }
+            spoken = selected.map { spokenDescription(for: $0) }
         }
+
         guard title.string != lastTitle else { return }
         lastTitle = title.string
         statusItem.button?.attributedTitle = title
+        statusItem.button?.setAccessibilityLabel("Tickbar. " + spoken.joined(separator: ". "))
     }
 
-    // MARK: Menu
+    // MARK: Dropdown
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         engine.reloadConfigFromDisk()
         rebuildMenu()
     }
 
-    private func colored(_ text: String, _ color: NSColor) -> NSAttributedString {
-        NSAttributedString(string: text, attributes: [.foregroundColor: color, .font: NSFont.menuFont(ofSize: 0)])
+    func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
+        for row in rowTitles {
+            row.item.attributedTitle = row.item === item ? row.highlighted : row.normal
+        }
     }
 
     private func rebuildMenu() {
         menu.removeAllItems()
+        rowTitles = []
         let selected = engine.config.selected
-        if selected.isEmpty {
-            menu.addItem(disabled("Chưa chọn mã nào"))
-        }
-        for id in selected { menu.addItem(symbolItem(id)) }
+
+        menu.addItem(caption("Giá tham khảo"))
+        if selected.isEmpty { menu.addItem(disabled("Chưa chọn mã theo dõi")) }
+        for id in selected { menu.addItem(quoteItem(id)) }
 
         let positionItems = engine.config.positions.compactMap { position -> NSMenuItem? in
             guard let profit = engine.profit(of: position) else { return nil }
-            let text = "\(position.side.uppercased()) \(position.lots) \(engine.label(for: position.symbol).short) @ \(Fmt.price(position.entry))  →  \(Fmt.signed(profit))"
+            let text = "\(position.side.uppercased()) \(position.lots) \(engine.label(for: position.symbol).short) @ \(Fmt.price(position.entry))   \(Fmt.money(profit))"
             let item = NSMenuItem()
-            item.attributedTitle = colored(text, profit >= 0 ? .systemGreen : .systemRed)
+            item.attributedTitle = NSAttributedString(string: text, attributes: [
+                .foregroundColor: profit >= 0 ? Palette.up : Palette.down,
+                .font: NSFont.menuFont(ofSize: 0),
+            ])
             return item
         }
         if !positionItems.isEmpty {
             menu.addItem(.separator())
-            menu.addItem(disabled("Vị thế"))
+            menu.addItem(caption("Vị thế · P/L ước tính"))
             positionItems.forEach(menu.addItem)
         }
 
@@ -108,34 +183,107 @@ final class StatusController: NSObject, NSMenuDelegate {
         menu.addItem(action("Thoát", #selector(quit), key: "q"))
     }
 
-    private func symbolItem(_ id: String) -> NSMenuItem {
+    private func ageText(_ seconds: TimeInterval) -> String {
+        seconds < 60 ? "\(Int(seconds)) giây" : "\(Int(seconds / 60)) phút"
+    }
+
+    private func spokenDescription(for id: String) -> String {
         let labels = engine.label(for: id)
-        let item = NSMenuItem()
-        let submenu = NSMenu()
-        guard let quote = engine.quotes[id] else {
-            item.title = "\(labels.name) (\(labels.short)): đang lấy giá…"
-            return item
-        }
-        var text = "\(labels.name) (\(labels.short))   \(Fmt.price(quote.price))"
-        var color = NSColor.labelColor
+        guard let quote = engine.quotes[id] else { return "\(labels.name), đang lấy giá" }
+        var pieces = [labels.name, SymbolID.split(id).code]
+        if let kind = engine.kind(for: id) { pieces.append(kind) }
+        pieces.append(Fmt.price(quote.price))
         if let change = engine.change(for: id) {
-            color = change.diff >= 0 ? .systemGreen : .systemRed
-            text += "   \(change.diff >= 0 ? "▲" : "▼")\(Fmt.percent(change.percent))"
-            submenu.addItem(disabled("Thay đổi \(Fmt.signed(change.diff)) (\(Fmt.percent(change.percent)))"))
+            pieces.append("\(change.diff >= 0 ? "tăng" : "giảm") \(Fmt.percent(change.percent)) so với \(change.reference)")
         }
-        item.attributedTitle = colored(text, color)
-        if let bid = quote.bid, let ask = quote.ask {
-            submenu.insertItem(disabled("Bid \(Fmt.price(bid)) · Ask \(Fmt.price(ask))"), at: 0)
+        if engine.isStale(id), let age = engine.age(of: id) { pieces.append("giá cũ \(ageText(age))") }
+        return pieces.joined(separator: ", ")
+    }
+
+    private func quoteItem(_ id: String) -> NSMenuItem {
+        let item = NSMenuItem()
+        let titles = rowAttributedTitles(for: id)
+        item.attributedTitle = titles.normal
+        item.setAccessibilityLabel(spokenDescription(for: id))
+        rowTitles.append((item, titles.normal, titles.highlighted))
+
+        let submenu = NSMenu()
+        let labels = engine.label(for: id)
+        if let quote = engine.quotes[id] {
+            let isMid = quote.bid != nil && quote.ask != nil
+            submenu.addItem(disabled(isMid ? "Giá giữa bid/ask" : "Giá khớp gần nhất"))
+            if let bid = quote.bid, let ask = quote.ask {
+                submenu.addItem(disabled("Bid \(Fmt.price(bid)) · Ask \(Fmt.price(ask))"))
+            }
+            if let change = engine.change(for: id) {
+                submenu.addItem(disabled("Thay đổi \(Fmt.signed(change.diff, scale: quote.price)) (\(Fmt.signedPercent(change.percent)))"))
+                submenu.addItem(disabled("So với: \(change.reference)"))
+            } else {
+                submenu.addItem(disabled("Chưa có mốc để so sánh"))
+            }
+            let time = DateFormatter()
+            time.dateFormat = "HH:mm:ss"
+            submenu.addItem(disabled("Nguồn \(SymbolID.split(id).provider) · Nhận lúc \(time.string(from: quote.timestamp))"))
+            submenu.addItem(.separator())
+        } else {
+            submenu.addItem(disabled("Đang lấy giá \(labels.name)…"))
+            submenu.addItem(.separator())
         }
-        let time = DateFormatter()
-        time.dateFormat = "HH:mm:ss"
-        submenu.addItem(disabled("Nguồn \(SymbolID.split(id).provider) · \(time.string(from: quote.timestamp))"))
-        submenu.addItem(.separator())
         let remove = action("Bỏ mã này", #selector(toggleSymbol(_:)))
         remove.representedObject = id
         submenu.addItem(remove)
         item.submenu = submenu
         return item
+    }
+
+    // Two-line row with right-aligned price and change columns (tab stops), so digits line up.
+    private func rowAttributedTitles(for id: String) -> (normal: NSAttributedString, highlighted: NSAttributedString) {
+        let labels = engine.label(for: id)
+        let quote = engine.quotes[id]
+        let priceText = quote.map { Fmt.price($0.price) } ?? "—"
+        var changeText = "—"
+        var changeColor = Palette.neutral
+        if let change = engine.change(for: id) {
+            if abs(change.percent) < 0.005 {
+                changeText = "0.00%"
+            } else {
+                changeText = Fmt.signedPercent(change.percent)
+                changeColor = change.diff >= 0 ? Palette.up : Palette.down
+            }
+        }
+        let subtitle = [SymbolID.split(id).code, engine.kind(for: id)].compactMap { $0 }.joined(separator: " · ")
+        var health: String?
+        if quote == nil {
+            health = "Đang lấy giá…"
+        } else if engine.isStale(id), let age = engine.age(of: id) {
+            health = "Giá cũ · \(ageText(age))"
+        }
+
+        let style = NSMutableParagraphStyle()
+        style.tabStops = [
+            NSTextTab(textAlignment: .right, location: Self.priceTabStop, options: [:]),
+            NSTextTab(textAlignment: .right, location: Self.changeTabStop, options: [:]),
+        ]
+        style.lineSpacing = 1
+
+        func build(highlighted: Bool) -> NSAttributedString {
+            let primary: NSColor = highlighted ? .selectedMenuItemTextColor : .labelColor
+            let secondary: NSColor = highlighted ? .selectedMenuItemTextColor : .secondaryLabelColor
+            let result = NSMutableAttributedString()
+            func add(_ string: String, _ font: NSFont, _ color: NSColor) {
+                result.append(NSAttributedString(string: string, attributes: [.font: font, .foregroundColor: color]))
+            }
+            add(labels.name, .systemFont(ofSize: 13, weight: .medium), primary)
+            add("\t" + priceText, .monospacedDigitSystemFont(ofSize: 13, weight: .semibold), primary)
+            add("\t" + changeText, .monospacedDigitSystemFont(ofSize: 12, weight: .medium), highlighted ? primary : changeColor)
+            add("\n" + subtitle, .systemFont(ofSize: 11), secondary)
+            if let health {
+                add("\t" + health, .systemFont(ofSize: 11, weight: .medium), highlighted ? primary : Palette.stale)
+            }
+            result.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: result.length))
+            return result
+        }
+        return (build(highlighted: false), build(highlighted: true))
     }
 
     private func symbolPickerMenu() -> NSMenu {
@@ -161,6 +309,16 @@ final class StatusController: NSObject, NSMenuDelegate {
         return submenu
     }
 
+    private func caption(_ title: String) -> NSMenuItem {
+        let item = NSMenuItem()
+        item.attributedTitle = NSAttributedString(string: title, attributes: [
+            .font: NSFont.systemFont(ofSize: 11, weight: .medium),
+            .foregroundColor: NSColor.secondaryLabelColor,
+        ])
+        item.isEnabled = false
+        return item
+    }
+
     private func disabled(_ title: String) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         item.isEnabled = false
@@ -173,7 +331,7 @@ final class StatusController: NSObject, NSMenuDelegate {
         return item
     }
 
-    // MARK: Hành động
+    // MARK: Actions
 
     @objc private func toggleSymbol(_ sender: NSMenuItem) {
         if let id = sender.representedObject as? String { engine.toggle(id) }
