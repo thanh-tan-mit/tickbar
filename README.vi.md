@@ -95,6 +95,10 @@ Một nguồn dữ liệu là một file chạy được, trả lời hai lệnh
 
 **Nguồn nhập vào chạy như một chương trình bình thường trên máy bạn.** Chỉ nhập file bạn tin tưởng.
 
+## So sánh với các app tương tự
+
+Đã có nhiều app giá trên menu bar miễn phí, một số đầy đủ hơn (ví dụ StockDock và PriceBar có cảnh báo giá). Điểm riêng của Tickbar là **vàng, bạc, forex spot có bid/ask cạnh giá crypto stream, trên cùng một thanh, và tự gắn được nguồn dữ liệu riêng**. Hiện chưa có cảnh báo giá và biểu đồ. Xem [nghiên cứu đối thủ](docs/COMPETITORS.md) để biết so sánh đầy đủ và lộ trình đề xuất.
+
 ## Yêu cầu và tình trạng
 
 - macOS 13 trở lên. Build và thử trên macOS 26, chip Apple silicon; chưa thử trên Mac Intel và macOS 13–15.

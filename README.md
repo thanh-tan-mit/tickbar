@@ -99,6 +99,10 @@ A data source is any executable that answers two commands. Use **Nhập nguồn 
 
 **An imported source runs as a normal program on your Mac.** Only import files you trust.
 
+## How Tickbar compares
+
+Similar free menu bar tickers exist, and some are more complete (StockDock and PriceBar have price alerts, for example). Tickbar's angle is **spot gold, silver and forex with bid/ask next to streamed crypto, in one bar, with data sources you can plug in yourself**. It does not have alerts or charts yet. See the [competitor research](docs/COMPETITORS.md) for the full comparison and the roadmap it suggests.
+
 ## Requirements and status
 
 - macOS 13 or later. Built and tested on macOS 26 with Apple silicon; Intel Macs and macOS 13–15 are untested.
