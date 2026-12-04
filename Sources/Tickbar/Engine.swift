@@ -2,6 +2,11 @@ import Foundation
 
 struct ImportError: Error { let message: String }
 
+enum ProviderIssue {
+    case metaFailed(file: String)
+    case duplicate(file: String, name: String)
+}
+
 @MainActor
 final class Engine {
     static let supportDirectory = FileManager.default
@@ -13,7 +18,7 @@ final class Engine {
 
     private(set) var config = Config()
     private(set) var providers: [Provider] = []
-    private(set) var providerErrors: [String] = []
+    private(set) var providerErrors: [ProviderIssue] = []
     private(set) var quotes: [String: Quote] = [:]
     var onChange: (() -> Void)?
 
@@ -28,16 +33,16 @@ final class Engine {
     private static let historySaveGap: TimeInterval = 30
     private static let templateText = """
     #!/usr/bin/env python3
-    # Mẫu nguồn dữ liệu cho Tickbar. Đổi tên thành xxx.py, chmod +x, rồi nhập qua menu.
-    # Chỉ nhập file bạn tin tưởng: file được chạy như chương trình trên máy bạn.
+    # Template data source for Tickbar. Rename it to something.py, run chmod +x, then import it from the menu.
+    # Only import files you trust: the file runs as a program on your Mac.
     import json, sys
 
-    META = {"name": "myprovider", "title": "Nguồn của tôi", "interval": 1,
-            "presets": [{"code": "VNM", "name": "Vinamilk", "short": "VNM"}]}
+    META = {"name": "myprovider", "title": "My source", "interval": 1,
+            "presets": [{"code": "VNM", "name": "Vinamilk", "short": "VNM", "kind": "stock"}]}
 
     def fetch(codes):
-        # Trả về {mã: {"price": float, "bid": float?, "ask": float?, "prev": float?}}
-        # Mã nào lỗi thì bỏ qua, không trả giá giả.
+        # Return {code: {"price": float, "bid": float?, "ask": float?, "prev": float?}}
+        # Skip a code you cannot price instead of returning a made-up value.
         return {}
 
     if __name__ == "__main__":
@@ -71,23 +76,24 @@ final class Engine {
            let loaded = try? JSONDecoder().decode([String: [[Double]]].self, from: data) {
             history = loaded
         }
+        L10n.current = Language(rawValue: config.language) ?? .en
         loadProviders()
     }
 
-    // MARK: Nguồn dữ liệu
+    // MARK: Data sources
 
     func loadProviders() {
         var loaded: [Provider] = [SwissquoteProvider(), BinanceStreamProvider.spot(), BinanceStreamProvider.futures(), YahooProvider()]
-        var errors: [String] = []
+        var errors: [ProviderIssue] = []
         let files = (try? FileManager.default.contentsOfDirectory(at: providersDirectory, includingPropertiesForKeys: nil)) ?? []
         for file in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
         where !file.lastPathComponent.hasPrefix(".") && file.lastPathComponent != "TEMPLATE.py.txt" {
             guard let provider = ExternalProvider(url: file) else {
-                errors.append("\(file.lastPathComponent): không chạy được `meta`")
+                errors.append(.metaFailed(file: file.lastPathComponent))
                 continue
             }
             if loaded.contains(where: { $0.name == provider.name }) {
-                errors.append("\(file.lastPathComponent): tên '\(provider.name)' bị trùng")
+                errors.append(.duplicate(file: file.lastPathComponent, name: provider.name))
                 continue
             }
             loaded.append(provider)
@@ -102,10 +108,10 @@ final class Engine {
 
     func importProvider(from source: URL) throws {
         guard let candidate = ExternalProvider(url: source) else {
-            throw ImportError(message: "File không hợp lệ: chạy `meta` phải in ra JSON có trường name.")
+            throw ImportError(message: L10n.tr(.invalidProviderFile))
         }
         if ["swissquote", "binance", "binancefut", "yahoo"].contains(candidate.name) {
-            throw ImportError(message: "Tên '\(candidate.name)' trùng với nguồn có sẵn.")
+            throw ImportError(message: L10n.tr(.providerNameConflict, candidate.name))
         }
         let destination = providersDirectory.appendingPathComponent(source.lastPathComponent)
         try? FileManager.default.removeItem(at: destination)
@@ -115,7 +121,7 @@ final class Engine {
         startLoops()
     }
 
-    // MARK: Vòng lấy giá (mỗi nguồn một vòng riêng)
+    // MARK: Price loops (one per source)
 
     func start() {
         startLoops()
@@ -167,7 +173,7 @@ final class Engine {
         scheduleChangeNotification()
     }
 
-    // Gộp các tick dồn dập thành tối đa ~4 lần cập nhật giao diện mỗi giây
+    // Coalesces bursts of ticks into at most ~4 interface updates per second
     private func scheduleChangeNotification() {
         guard !flushScheduled else { return }
         flushScheduled = true
@@ -178,7 +184,7 @@ final class Engine {
         }
     }
 
-    // MARK: Lịch sử và thay đổi
+    // MARK: History and change
 
     private func recordHistory(id: String, price: Double) {
         let now = Date().timeIntervalSince1970
@@ -209,16 +215,16 @@ final class Engine {
         if let previous = quote.prev, previous > 0 {
             base = previous
             switch SymbolID.split(id).provider {
-            case "yahoo": reference = "Đóng cửa trước"
-            case "binance", "binancefut": reference = "Mốc 24 giờ"
-            default: reference = "Mốc do nguồn cung cấp"
+            case "yahoo": reference = L10n.tr(.refPreviousClose)
+            case "binance", "binancefut": reference = L10n.tr(.ref24h)
+            default: reference = L10n.tr(.refSource)
             }
         } else if let first = history[id]?.first, Date().timeIntervalSince1970 - first[0] >= 60 {
             base = first[1]
             let start = Date(timeIntervalSince1970: first[0])
             let formatter = DateFormatter()
             formatter.dateFormat = Calendar.current.isDateInToday(start) ? "HH:mm" : "HH:mm dd/MM"
-            reference = "Mốc ghi nhận lúc \(formatter.string(from: start))"
+            reference = L10n.tr(.refRecorded, formatter.string(from: start))
         }
         guard let base, base > 0 else { return nil }
         return Change(diff: quote.price - base, percent: (quote.price - base) / base * 100, reference: reference)
@@ -241,8 +247,9 @@ final class Engine {
 
     func label(for id: String) -> (short: String, name: String) {
         let parts = SymbolID.split(id)
-        if let preset = provider(named: parts.provider)?.presets.first(where: { $0.code == parts.code }) {
-            return (preset.short, preset.name)
+        if let provider = provider(named: parts.provider),
+           let preset = provider.presets.first(where: { $0.code == parts.code }) {
+            return (preset.short, L10n.presetName(providerName: provider.name, preset: preset))
         }
         return (parts.code, parts.code)
     }
@@ -255,7 +262,7 @@ final class Engine {
         return move * position.lots * (position.contract ?? 1)
     }
 
-    // MARK: Cấu hình
+    // MARK: Settings
 
     func saveConfig() {
         let encoder = JSONEncoder()
@@ -267,7 +274,15 @@ final class Engine {
         guard let data = try? Data(contentsOf: configURL),
               let loaded = try? JSONDecoder().decode(Config.self, from: data), loaded != config else { return }
         config = loaded
+        L10n.current = Language(rawValue: loaded.language) ?? .en
         startLoops()
+        onChange?()
+    }
+
+    func setLanguage(_ language: Language) {
+        config.language = language.rawValue
+        L10n.current = language
+        saveConfig()
         onChange?()
     }
 

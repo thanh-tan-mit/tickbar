@@ -87,8 +87,8 @@ final class StatusController: NSObject, NSMenuDelegate {
         var spoken: [String] = []
 
         if selected.isEmpty {
-            title.append(text("Chọn mã"))
-            spoken = ["Chưa chọn mã theo dõi"]
+            title.append(text(L10n.tr(.chooseSymbols)))
+            spoken = [L10n.tr(.noSymbolsSelected)]
         } else {
             let budget = Self.titleWidthBudget - 18
             var visible = 0
@@ -146,8 +146,8 @@ final class StatusController: NSObject, NSMenuDelegate {
         rowTitles = []
         let selected = engine.config.selected
 
-        menu.addItem(caption("Giá tham khảo"))
-        if selected.isEmpty { menu.addItem(disabled("Chưa chọn mã theo dõi")) }
+        menu.addItem(caption(L10n.tr(.indicativePrices)))
+        if selected.isEmpty { menu.addItem(disabled(L10n.tr(.noSymbolsSelected))) }
         for id in selected { menu.addItem(quoteItem(id)) }
 
         let positionItems = engine.config.positions.compactMap { position -> NSMenuItem? in
@@ -162,41 +162,44 @@ final class StatusController: NSObject, NSMenuDelegate {
         }
         if !positionItems.isEmpty {
             menu.addItem(.separator())
-            menu.addItem(caption("Vị thế · P/L ước tính"))
+            menu.addItem(caption(L10n.tr(.positionsHeader)))
             positionItems.forEach(menu.addItem)
         }
 
         menu.addItem(.separator())
-        let pickItem = NSMenuItem(title: "Chọn mã", action: nil, keyEquivalent: "")
+        let pickItem = NSMenuItem(title: L10n.tr(.chooseSymbols), action: nil, keyEquivalent: "")
         pickItem.submenu = symbolPickerMenu()
         menu.addItem(pickItem)
-        menu.addItem(action("Thêm mã…", #selector(addSymbol)))
-        menu.addItem(action("Nhập nguồn dữ liệu…", #selector(importProvider)))
+        menu.addItem(action(L10n.tr(.addSymbol), #selector(addSymbol)))
+        menu.addItem(action(L10n.tr(.importSource), #selector(importProvider)))
         menu.addItem(.separator())
-        engine.providerErrors.forEach { menu.addItem(disabled("Nguồn lỗi: \($0)")) }
-        menu.addItem(action("Mở thư mục nguồn dữ liệu", #selector(openProvidersFolder)))
-        menu.addItem(action("Sửa cấu hình (vị thế, mã)", #selector(openConfig)))
-        let launchItem = action("Mở cùng máy", #selector(toggleLaunchAtLogin))
+        engine.providerErrors.forEach { menu.addItem(disabled(L10n.tr(.providerError, issueText($0)))) }
+        menu.addItem(action(L10n.tr(.openSourceFolder), #selector(openProvidersFolder)))
+        menu.addItem(action(L10n.tr(.editSettings), #selector(openConfig)))
+        let languageItem = NSMenuItem(title: L10n.tr(.language), action: nil, keyEquivalent: "")
+        languageItem.submenu = languageMenu()
+        menu.addItem(languageItem)
+        let launchItem = action(L10n.tr(.launchAtLogin), #selector(toggleLaunchAtLogin))
         launchItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(launchItem)
         menu.addItem(.separator())
-        menu.addItem(action("Thoát", #selector(quit), key: "q"))
+        menu.addItem(action(L10n.tr(.quit), #selector(quit), key: "q"))
     }
 
     private func ageText(_ seconds: TimeInterval) -> String {
-        seconds < 60 ? "\(Int(seconds)) giây" : "\(Int(seconds / 60)) phút"
+        seconds < 60 ? L10n.tr(.seconds, Int(seconds)) : L10n.tr(.minutes, Int(seconds / 60))
     }
 
     private func spokenDescription(for id: String) -> String {
         let labels = engine.label(for: id)
-        guard let quote = engine.quotes[id] else { return "\(labels.name), đang lấy giá" }
+        guard let quote = engine.quotes[id] else { return L10n.tr(.speechFetching, labels.name) }
         var pieces = [labels.name, SymbolID.split(id).code]
-        if let kind = engine.kind(for: id) { pieces.append(kind) }
+        if let kind = engine.kind(for: id) { pieces.append(L10n.kind(kind)) }
         pieces.append(Fmt.price(quote.price))
         if let change = engine.change(for: id) {
-            pieces.append("\(change.diff >= 0 ? "tăng" : "giảm") \(Fmt.percent(change.percent)) so với \(change.reference)")
+            pieces.append(L10n.tr(change.diff >= 0 ? .speechUp : .speechDown, Fmt.percent(change.percent), change.reference))
         }
-        if engine.isStale(id), let age = engine.age(of: id) { pieces.append("giá cũ \(ageText(age))") }
+        if engine.isStale(id), let age = engine.age(of: id) { pieces.append(L10n.tr(.speechStale, ageText(age))) }
         return pieces.joined(separator: ", ")
     }
 
@@ -211,25 +214,25 @@ final class StatusController: NSObject, NSMenuDelegate {
         let labels = engine.label(for: id)
         if let quote = engine.quotes[id] {
             let isMid = quote.bid != nil && quote.ask != nil
-            submenu.addItem(disabled(isMid ? "Giá giữa bid/ask" : "Giá khớp gần nhất"))
+            submenu.addItem(disabled(L10n.tr(isMid ? .midPrice : .lastTrade)))
             if let bid = quote.bid, let ask = quote.ask {
                 submenu.addItem(disabled("Bid \(Fmt.price(bid)) · Ask \(Fmt.price(ask))"))
             }
             if let change = engine.change(for: id) {
-                submenu.addItem(disabled("Thay đổi \(Fmt.signed(change.diff, scale: quote.price)) (\(Fmt.signedPercent(change.percent)))"))
-                submenu.addItem(disabled("So với: \(change.reference)"))
+                submenu.addItem(disabled(L10n.tr(.change, Fmt.signed(change.diff, scale: quote.price), Fmt.signedPercent(change.percent))))
+                submenu.addItem(disabled(L10n.tr(.versus, change.reference)))
             } else {
-                submenu.addItem(disabled("Chưa có mốc để so sánh"))
+                submenu.addItem(disabled(L10n.tr(.noReference)))
             }
             let time = DateFormatter()
             time.dateFormat = "HH:mm:ss"
-            submenu.addItem(disabled("Nguồn \(SymbolID.split(id).provider) · Nhận lúc \(time.string(from: quote.timestamp))"))
+            submenu.addItem(disabled(L10n.tr(.sourceLine, SymbolID.split(id).provider, time.string(from: quote.timestamp))))
             submenu.addItem(.separator())
         } else {
-            submenu.addItem(disabled("Đang lấy giá \(labels.name)…"))
+            submenu.addItem(disabled(L10n.tr(.fetchingNamed, labels.name)))
             submenu.addItem(.separator())
         }
-        let remove = action("Bỏ mã này", #selector(toggleSymbol(_:)))
+        let remove = action(L10n.tr(.removeSymbol), #selector(toggleSymbol(_:)))
         remove.representedObject = id
         submenu.addItem(remove)
         item.submenu = submenu
@@ -251,12 +254,12 @@ final class StatusController: NSObject, NSMenuDelegate {
                 changeColor = change.diff >= 0 ? Palette.up : Palette.down
             }
         }
-        let subtitle = [SymbolID.split(id).code, engine.kind(for: id)].compactMap { $0 }.joined(separator: " · ")
+        let subtitle = [SymbolID.split(id).code, engine.kind(for: id).map { L10n.kind($0) }].compactMap { $0 }.joined(separator: " · ")
         var health: String?
         if quote == nil {
-            health = "Đang lấy giá…"
+            health = L10n.tr(.fetching)
         } else if engine.isStale(id), let age = engine.age(of: id) {
-            health = "Giá cũ · \(ageText(age))"
+            health = L10n.tr(.stale, ageText(age))
         }
 
         let style = NSMutableParagraphStyle()
@@ -290,8 +293,8 @@ final class StatusController: NSObject, NSMenuDelegate {
         let submenu = NSMenu()
         for provider in engine.providers {
             if submenu.items.count > 0 { submenu.addItem(.separator()) }
-            submenu.addItem(disabled(provider.title))
-            var codes = provider.presets.map { ($0.code, $0.name) }
+            submenu.addItem(disabled(L10n.providerTitle(provider)))
+            var codes = provider.presets.map { ($0.code, L10n.presetName(providerName: provider.name, preset: $0)) }
             for id in engine.config.custom {
                 let parts = SymbolID.split(id)
                 if parts.provider == provider.name, !codes.contains(where: { $0.0 == parts.code }) {
@@ -331,7 +334,32 @@ final class StatusController: NSObject, NSMenuDelegate {
         return item
     }
 
+    private func issueText(_ issue: ProviderIssue) -> String {
+        switch issue {
+        case .metaFailed(let file): return L10n.tr(.issueMetaFailed, file)
+        case .duplicate(let file, let name): return L10n.tr(.issueDuplicate, file, name)
+        }
+    }
+
+    private func languageMenu() -> NSMenu {
+        let submenu = NSMenu()
+        for language in Language.allCases {
+            let item = action(language.nativeName, #selector(selectLanguage(_:)))
+            item.representedObject = language.rawValue
+            item.state = L10n.current == language ? .on : .off
+            submenu.addItem(item)
+        }
+        return submenu
+    }
+
     // MARK: Actions
+
+    @objc private func selectLanguage(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let language = Language(rawValue: raw) else { return }
+        engine.setLanguage(language)
+        lastTitle = ""
+        refreshTitle()
+    }
 
     @objc private func toggleSymbol(_ sender: NSMenuItem) {
         if let id = sender.representedObject as? String { engine.toggle(id) }
@@ -340,18 +368,18 @@ final class StatusController: NSObject, NSMenuDelegate {
     @objc private func addSymbol() {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "Thêm mã"
-        alert.informativeText = "Chọn nguồn và nhập mã (ví dụ AAPL, ETHUSDT, XAU/USD)."
+        alert.messageText = L10n.tr(.addTitle)
+        alert.informativeText = L10n.tr(.addInfo)
         let popup = NSPopUpButton(frame: NSRect(x: 0, y: 34, width: 300, height: 26))
-        popup.addItems(withTitles: engine.providers.map { $0.title })
+        popup.addItems(withTitles: engine.providers.map { L10n.providerTitle($0) })
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
-        field.placeholderString = "Mã"
+        field.placeholderString = L10n.tr(.addPlaceholder)
         let box = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 62))
         box.addSubview(popup)
         box.addSubview(field)
         alert.accessoryView = box
-        alert.addButton(withTitle: "Thêm")
-        alert.addButton(withTitle: "Huỷ")
+        alert.addButton(withTitle: L10n.tr(.addButton))
+        alert.addButton(withTitle: L10n.tr(.cancelButton))
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let code = field.stringValue.trimmingCharacters(in: .whitespaces)
@@ -360,7 +388,7 @@ final class StatusController: NSObject, NSMenuDelegate {
         Task {
             let result = await provider.fetch(codes: [code])
             guard let canonical = result.keys.first(where: { $0.caseInsensitiveCompare(code) == .orderedSame }) ?? result.keys.first else {
-                showMessage("Không lấy được giá cho '\(code)' từ \(provider.title). Kiểm tra lại mã hoặc nguồn.")
+                showMessage(L10n.tr(.addFailed, code, L10n.providerTitle(provider)))
                 return
             }
             engine.addCustom(SymbolID.make(provider: provider.name, code: canonical))
@@ -370,25 +398,25 @@ final class StatusController: NSObject, NSMenuDelegate {
     @objc private func importProvider() {
         NSApp.activate(ignoringOtherApps: true)
         let panel = NSOpenPanel()
-        panel.message = "Chọn file nguồn dữ liệu (chương trình hỗ trợ `meta` và `fetch`)"
+        panel.message = L10n.tr(.importPanel)
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let confirm = NSAlert()
         confirm.alertStyle = .warning
-        confirm.messageText = "Nhập nguồn dữ liệu?"
-        confirm.informativeText = "File này sẽ được chạy như một chương trình trên máy bạn. Chỉ nhập file bạn tin tưởng."
-        confirm.addButton(withTitle: "Huỷ")
-        confirm.addButton(withTitle: "Nhập")
+        confirm.messageText = L10n.tr(.importConfirmTitle)
+        confirm.informativeText = L10n.tr(.importConfirmBody)
+        confirm.addButton(withTitle: L10n.tr(.cancelButton))
+        confirm.addButton(withTitle: L10n.tr(.importButton))
         guard confirm.runModal() == .alertSecondButtonReturn else { return }
         do {
             try engine.importProvider(from: url)
-            showMessage("Đã nhập nguồn dữ liệu. Vào Chọn mã để bật các mã của nguồn này.")
+            showMessage(L10n.tr(.importDone))
         } catch let error as ImportError {
             showMessage(error.message)
         } catch {
-            showMessage("Không nhập được: \(error.localizedDescription)")
+            showMessage(L10n.tr(.importFailed, error.localizedDescription))
         }
     }
 
@@ -409,7 +437,7 @@ final class StatusController: NSObject, NSMenuDelegate {
                 try SMAppService.mainApp.register()
             }
         } catch {
-            showMessage("Không đổi được chế độ mở cùng máy: \(error.localizedDescription)")
+            showMessage(L10n.tr(.launchAtLoginError, error.localizedDescription))
         }
     }
 

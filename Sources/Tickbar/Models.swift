@@ -27,6 +27,7 @@ struct Config: Codable, Equatable {
     var selected: [String] = ["swissquote:XAU/USD"]
     var custom: [String] = []
     var positions: [Position] = []
+    var language: String = Language.en.rawValue
 
     init() {}
 
@@ -35,6 +36,7 @@ struct Config: Codable, Equatable {
         selected = try container.decodeIfPresent([String].self, forKey: .selected) ?? ["swissquote:XAU/USD"]
         custom = try container.decodeIfPresent([String].self, forKey: .custom) ?? []
         positions = try container.decodeIfPresent([Position].self, forKey: .positions) ?? []
+        language = try container.decodeIfPresent(String.self, forKey: .language) ?? Language.en.rawValue
     }
 }
 

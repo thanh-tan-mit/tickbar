@@ -30,19 +30,19 @@ private func number(_ value: Any?) -> Double? {
     return nil
 }
 
-// MARK: - Swissquote (kim loại quý, forex)
+// MARK: - Swissquote (precious metals, forex)
 
 final class SwissquoteProvider: Provider {
     let name = "swissquote"
-    let title = "Swissquote (kim loại, forex)"
+    let title = "Swissquote (metals, forex)"
     let interval: TimeInterval = 1
     let presets = [
-        Preset(code: "XAU/USD", name: "Vàng", short: "XAU", kind: "Giao ngay"),
-        Preset(code: "XAG/USD", name: "Bạc", short: "XAG", kind: "Giao ngay"),
-        Preset(code: "XPT/USD", name: "Bạch kim", short: "XPT", kind: "Giao ngay"),
-        Preset(code: "EUR/USD", name: "Euro/USD", short: "EUR", kind: "Giao ngay"),
-        Preset(code: "GBP/USD", name: "Bảng Anh/USD", short: "GBP", kind: "Giao ngay"),
-        Preset(code: "USD/JPY", name: "USD/Yên", short: "JPY", kind: "Giao ngay"),
+        Preset(code: "XAU/USD", name: "Gold", short: "XAU", kind: "spot"),
+        Preset(code: "XAG/USD", name: "Silver", short: "XAG", kind: "spot"),
+        Preset(code: "XPT/USD", name: "Platinum", short: "XPT", kind: "spot"),
+        Preset(code: "EUR/USD", name: "Euro/USD", short: "EUR", kind: "spot"),
+        Preset(code: "GBP/USD", name: "Pound/USD", short: "GBP", kind: "spot"),
+        Preset(code: "USD/JPY", name: "USD/Yen", short: "JPY", kind: "spot"),
     ]
 
     func fetch(codes: [String]) async -> [String: Quote] {
@@ -105,9 +105,9 @@ final class BinanceStreamProvider: StreamingProvider, @unchecked Sendable {
             webSocketBase: "wss://stream.binance.com:9443",
             restBases: ["https://api.binance.com/api/v3", "https://data-api.binance.vision/api/v3"],
             presets: [
-                Preset(code: "BTCUSDT", name: "Bitcoin", short: "BTC", kind: "Giao ngay"),
-                Preset(code: "ETHUSDT", name: "Ethereum", short: "ETH", kind: "Giao ngay"),
-                Preset(code: "SOLUSDT", name: "Solana", short: "SOL", kind: "Giao ngay"),
+                Preset(code: "BTCUSDT", name: "Bitcoin", short: "BTC", kind: "spot"),
+                Preset(code: "ETHUSDT", name: "Ethereum", short: "ETH", kind: "spot"),
+                Preset(code: "SOLUSDT", name: "Solana", short: "SOL", kind: "spot"),
             ])
     }
 
@@ -117,14 +117,14 @@ final class BinanceStreamProvider: StreamingProvider, @unchecked Sendable {
             webSocketBase: "wss://fstream.binance.com",
             restBases: ["https://fapi.binance.com/fapi/v1"],
             presets: [
-                Preset(code: "XAUUSDT", name: "Vàng (hợp đồng vĩnh cửu)", short: "XAU-F", kind: "Vĩnh cửu"),
-                Preset(code: "XAGUSDT", name: "Bạc (hợp đồng vĩnh cửu)", short: "XAG-F", kind: "Vĩnh cửu"),
-                Preset(code: "BTCUSDT", name: "Bitcoin (futures)", short: "BTC-F", kind: "Vĩnh cửu"),
-                Preset(code: "ETHUSDT", name: "Ethereum (futures)", short: "ETH-F", kind: "Vĩnh cửu"),
+                Preset(code: "XAUUSDT", name: "Gold (perpetual)", short: "XAU-F", kind: "perpetual"),
+                Preset(code: "XAGUSDT", name: "Silver (perpetual)", short: "XAG-F", kind: "perpetual"),
+                Preset(code: "BTCUSDT", name: "Bitcoin (futures)", short: "BTC-F", kind: "perpetual"),
+                Preset(code: "ETHUSDT", name: "Ethereum (futures)", short: "ETH-F", kind: "perpetual"),
             ])
     }
 
-    // Ảnh chụp giá ban đầu qua REST (cũng dùng để kiểm tra mã khi thêm)
+    // Initial price snapshot over REST (also used to validate a symbol when adding it)
     func fetch(codes: [String]) async -> [String: Quote] {
         await withTaskGroup(of: (String, Quote?).self) { group in
             for code in codes {
@@ -164,7 +164,7 @@ final class BinanceStreamProvider: StreamingProvider, @unchecked Sendable {
         }
     }
 
-    // Trả về true nếu nhận được ít nhất một tick trước khi kết nối đóng
+    // Returns true if at least one tick arrived before the connection closed
     private func runSocket(codes: [String], continuation: AsyncStream<(String, Quote)>.Continuation) async -> Bool {
         let previous = await fetch(codes: codes).mapValues { $0.prev }
         let streams = codes.map { "\($0.lowercased())@bookTicker" }.joined(separator: "/")
@@ -200,18 +200,18 @@ final class BinanceStreamProvider: StreamingProvider, @unchecked Sendable {
     }
 }
 
-// MARK: - Yahoo Finance (cổ phiếu, hàng hoá)
+// MARK: - Yahoo Finance (stocks, commodities)
 
 final class YahooProvider: Provider {
     let name = "yahoo"
-    let title = "Yahoo Finance (cổ phiếu, hàng hoá)"
+    let title = "Yahoo Finance (stocks, commodities)"
     let interval: TimeInterval = 5
     let presets = [
-        Preset(code: "GC=F", name: "Vàng COMEX", short: "GC", kind: "Hợp đồng tương lai"),
-        Preset(code: "CL=F", name: "Dầu WTI", short: "WTI", kind: "Hợp đồng tương lai"),
-        Preset(code: "^GSPC", name: "S&P 500", short: "SPX", kind: "Chỉ số"),
-        Preset(code: "AAPL", name: "Apple", short: "AAPL", kind: "Cổ phiếu"),
-        Preset(code: "NVDA", name: "Nvidia", short: "NVDA", kind: "Cổ phiếu"),
+        Preset(code: "GC=F", name: "Gold COMEX", short: "GC", kind: "futures"),
+        Preset(code: "CL=F", name: "WTI crude oil", short: "WTI", kind: "futures"),
+        Preset(code: "^GSPC", name: "S&P 500", short: "SPX", kind: "index"),
+        Preset(code: "AAPL", name: "Apple", short: "AAPL", kind: "stock"),
+        Preset(code: "NVDA", name: "Nvidia", short: "NVDA", kind: "stock"),
     ]
 
     func fetch(codes: [String]) async -> [String: Quote] {
@@ -242,7 +242,7 @@ final class YahooProvider: Provider {
     }
 }
 
-// MARK: - Nguồn nhập thêm (file chạy được: `meta` và `fetch CODE...`)
+// MARK: - Imported sources (an executable answering `meta` and `fetch CODE...`)
 
 enum ProcessRunner {
     static func run(_ url: URL, arguments: [String], timeout: TimeInterval) -> Data? {
